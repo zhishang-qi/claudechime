@@ -31,8 +31,33 @@ cd claude-notify
 3. 把 `ClaudeNotify.app` 放进 `~/Applications/`
 4. 用 `lsregister` 注册到 LaunchServices
 5. 把 `notify` 命令装进 `~/.local/bin`
+6. 生成 `~/.claude/notify-hook.sh`，并把 Stop hook **合并**进 `~/.claude/settings.json`
+
+第 6 步是幂等的：已有的 `settings.json` 会先备份成 `settings.json.bak.<时间戳>`
+再合并，不会覆盖你其他配置。如果你只想装 app 不要自动通知：
+
+```bash
+./install.sh --no-hook
+```
+
+依赖：[`jq`](https://jqlang.github.io/jq/)（写 hook 用）。没有 `jq` 时脚本会跳过
+第 6 步并提示你手动添加。
 
 首次运行会弹权限框，点允许。没弹出来就去 **系统设置 → 通知 → Claude Code** 手动打开。
+
+## 交给 AI 一键装好
+
+把仓库丢给 Claude Code 或任何能执行命令的 agent，直接发这段：
+
+> 把 https://github.com/zhishang-qi/claude-notify 克隆到本地，进入目录执行
+> `./install.sh`，把输出贴给我。如果提示缺 `jq`，先装 `jq` 再重跑一次。
+> 最后运行 `~/.local/bin/notify "Claude Code" "test" "通知测试"`，确认能弹出横幅。
+
+`install.sh` 一次做完所有步骤：编译、取图标、注册 LaunchServices、装命令、
+写 Stop hook、合并 settings.json。**不需要**再手工改配置。
+
+重复执行是幂等的：不会重复添加 hook，也不会覆盖 `settings.json` 里的其他内容
+——每次修改前都会备份成 `settings.json.bak.<时间戳>`。
 
 ## 用法
 
@@ -44,21 +69,37 @@ notify "Claude Code" "my-project" "构建完成，3 个测试通过"
 
 三个参数都可选，只给一个就是标题。
 
-## 接到 Claude Code 的 hook 上
+## 自动通知
 
-让每次任务结束自动通知，在 `.claude/settings.json` 里加：
+`install.sh` 默认已经装好了。每次 Claude Code 结束一轮回复，你会收到：
+
+| 位置 | 内容 |
+|---|---|
+| 标题 | `Claude Code` |
+| 副标题 | 当前目录名，比如 `my-project` |
+| 正文 | 这段回复的摘要（剥掉 markdown、压成单行、超过 200 字符截断） |
+
+正文来自 hook 输入里的 `transcript_path`：从会话记录中取**最后一个包含文本块的
+assistant 条目**。注意不能直接取最后一条 assistant —— 那一轮往往只有工具调用、
+没有正文。
+
+改成别的内容就编辑 `~/.claude/notify-hook.sh`。想临时关掉，用 `/hooks`
+禁用即可，或者：
+
+```bash
+./uninstall.sh
+```
+
+**手动配置。** 如果安装时没有 `jq`，或者你想自己写 hook，在
+`~/.claude/settings.json` 里加：
 
 ```json
 {
   "hooks": {
     "Stop": [
       {
-        "matcher": "",
         "hooks": [
-          {
-            "type": "command",
-            "command": "notify 'Claude Code' \"$(basename $PWD)\" '任务完成'"
-          }
+          { "type": "command", "command": "$HOME/.claude/notify-hook.sh", "timeout": 10 }
         ]
       }
     ]
@@ -66,8 +107,7 @@ notify "Claude Code" "my-project" "构建完成，3 个测试通过"
 }
 ```
 
-`Stop` 是 Claude Code 每次回复结束时触发的钩子。同理可以挂 `Notification`
-（需要你确认权限时提醒）。
+`Stop` 在每次回复结束时触发。同理可以挂 `Notification`（需要你确认权限时提醒）。
 
 ## 为什么需要这么绕
 
