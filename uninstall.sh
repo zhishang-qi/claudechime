@@ -9,14 +9,6 @@ SETTINGS="$HOME/.claude/settings.json"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
 pkill -f "ClaudeChime.app/Contents/MacOS/ClaudeChime" 2>/dev/null || true
-pkill -f "ClaudeNotify.app/Contents/MacOS/ClaudeNotify" 2>/dev/null || true
-
-LEGACY_APP="$HOME/Applications/ClaudeNotify.app"
-if [ -d "$LEGACY_APP" ]; then
-  "$LSREGISTER" -u "$LEGACY_APP" 2>/dev/null || true
-  rm -rf "$LEGACY_APP"
-  echo "removed legacy $LEGACY_APP"
-fi
 
 if [ -d "$APP" ]; then
   "$LSREGISTER" -u "$APP" 2>/dev/null || true
