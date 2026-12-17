@@ -1,4 +1,4 @@
-# claude-notify
+# claudechime
 
 带 Claude Code 图标的 macOS 桌面通知。
 
@@ -10,7 +10,7 @@
 ```
 ┌─────────────────────────────────┐
 │ [Claude 图标]  Claude Code      │
-│                claude-notify 安装中 │
+│                claudechime 安装中 │
 │                built 32 KB       │
 └─────────────────────────────────┘
 ```
@@ -20,8 +20,8 @@
 需要 macOS 12+ 和 Xcode Command Line Tools（`xcode-select --install`）。
 
 ```bash
-git clone https://github.com/zhishang-qi/claude-notify.git
-cd claude-notify
+git clone https://github.com/zhishang-qi/claudechime.git
+cd claudechime
 ./install.sh
 ```
 
@@ -49,7 +49,7 @@ cd claude-notify
 
 把仓库丢给 Claude Code 或任何能执行命令的 agent，直接发这段：
 
-> 把 https://github.com/zhishang-qi/claude-notify 克隆到本地，进入目录执行
+> 把 https://github.com/zhishang-qi/claudechime 克隆到本地，进入目录执行
 > `./install.sh`，把输出贴给我。如果提示缺 `jq`，先装 `jq` 再重跑一次。
 > 最后运行 `~/.local/bin/notify "Claude Code" "test" "通知测试"`，确认能弹出横幅。
 
