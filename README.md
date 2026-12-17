@@ -7,6 +7,12 @@
 因为 macOS 通知的图标归属于发通知的那个 App。这个项目做了个最小的 `.app` 壳，
 把 Claude Code 的图标装进去，通知就能带着正确图标出现。
 
+**适用范围：CLI 版和 VS Code 插件版。** Claude Code 桌面端（Claude Desktop）本身就有
+系统级通知，不需要这个项目；在桌面端里再挂这个 Stop hook 会重复提醒。
+CLI 版在 iTerm2 / Ghostty / Kitty 里也自带通知，但图标是终端的；其它终端
+（系统 Terminal、VS Code 集成终端等）则完全不提醒。这个项目把两种情况都统一成
+带 Claude Code 图标的通知，顺手补上 VS Code 插件版的空缺。
+
 ```
 ┌─────────────────────────────────┐
 │ [Claude 图标]  Claude Code      │
