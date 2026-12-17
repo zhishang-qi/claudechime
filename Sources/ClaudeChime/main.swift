@@ -1,19 +1,19 @@
 import Foundation
 import UserNotifications
 
-// claude-notify — 发送带自定义图标的 macOS 通知
-// 用法: claude-notify "标题" "副标题" "正文"
+// claudechime — 发送带自定义图标的 macOS 通知
+// 用法: claudechime "标题" "副标题" "正文"
 
 let args = Array(CommandLine.arguments.dropFirst())
 
 if args.contains("-h") || args.contains("--help") {
     print("""
-    usage: claude-notify [title] [subtitle] [body]
+    usage: claudechime [title] [subtitle] [body]
 
-      claude-notify "Claude Code" "my-project" "Task complete"
+      claudechime "Claude Code" "my-project" "Task complete"
 
     Notes:
-      The notification is posted by ClaudeNotify.app, so the banner shows the
+      The notification is posted by ClaudeChime.app, so the banner shows the
       app icon and name. The app must be launched through LaunchServices
       (`open -a`), which the bundled `bin/notify` wrapper takes care of.
     """)
@@ -24,7 +24,7 @@ let title    = args.count > 0 ? args[0] : "Claude Code"
 let subtitle = args.count > 1 ? args[1] : ""
 let body     = args.count > 2 ? args[2] : ""
 
-let logPath = NSHomeDirectory() + "/.claude-notify.log"
+let logPath = NSHomeDirectory() + "/.claudechime.log"
 
 func log(_ msg: String) {
     guard let data = (msg + "\n").data(using: .utf8) else { return }
@@ -49,7 +49,7 @@ center.requestAuthorization(options: [.alert, .sound]) { granted, error in
     if let error = error { fail(1, "authorization error: \(error.localizedDescription)") }
     guard granted else {
         fail(2, """
-        notifications are not allowed for ClaudeNotify.app.
+        notifications are not allowed for ClaudeChime.app.
         Open System Settings > Notifications > Claude Code and enable them.
         """)
     }

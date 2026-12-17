@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build ClaudeNotify.app into build/
+# Build ClaudeChime.app into build/
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$ROOT/build"
-APP="$BUILD/ClaudeNotify.app"
+APP="$BUILD/ClaudeChime.app"
 BUNDLE_ID="${BUNDLE_ID:-com.anthropic.claudecode.notify}"
 
 command -v swiftc >/dev/null || {
@@ -65,7 +65,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key>               <string>Claude Code</string>
   <key>CFBundleDisplayName</key>        <string>Claude Code</string>
   <key>CFBundleIdentifier</key>         <string>$BUNDLE_ID</string>
-  <key>CFBundleExecutable</key>         <string>ClaudeNotify</string>
+  <key>CFBundleExecutable</key>         <string>ClaudeChime</string>
   <key>CFBundleIconFile</key>           <string>AppIcon</string>
   <key>CFBundlePackageType</key>        <string>APPL</string>
   <key>CFBundleShortVersionString</key> <string>1.0.0</string>
@@ -78,7 +78,7 @@ PLIST
 
 # ---------------------------------------------------------------- binary
 echo "==> compiling"
-swiftc -O -o "$APP/Contents/MacOS/ClaudeNotify" "$ROOT/Sources/ClaudeNotify/main.swift"
+swiftc -O -o "$APP/Contents/MacOS/ClaudeChime" "$ROOT/Sources/ClaudeChime/main.swift"
 
 codesign --force --sign - "$APP" >/dev/null 2>&1 || echo "warning: ad-hoc codesign failed" >&2
 

@@ -26,9 +26,9 @@ cd claudechime
 ```
 
 安装脚本会：
-1. 编译 `Sources/ClaudeNotify/main.swift`
+1. 编译 `Sources/ClaudeChime/main.swift`
 2. 从本地已安装的 Claude Code 扩展里取图标，生成 `.icns`
-3. 把 `ClaudeNotify.app` 放进 `~/Applications/`
+3. 把 `ClaudeChime.app` 放进 `~/Applications/`
 4. 用 `lsregister` 注册到 LaunchServices
 5. 把 `notify` 命令装进 `~/.local/bin`
 6. 生成 `~/.claude/notify-hook.sh`，并把 Stop hook **合并**进 `~/.claude/settings.json`
@@ -117,7 +117,7 @@ assistant 条目**。注意不能直接取最后一条 assistant —— 那一�
 `with title` / `subtitle` / `sound name`，没有图标参数。通知左侧那个图标是
 发通知的进程所属 App 的图标，`osascript` 跑在 Script Editor 名下。
 
-**2. 自己编个二进制还是不行。** 直接跑 `ClaudeNotify.app/Contents/MacOS/ClaudeNotify`
+**2. 自己编个二进制还是不行。** 直接跑 `ClaudeChime.app/Contents/MacOS/ClaudeChime`
 会得到 `UNErrorDomain Code=1 "Notifications are not allowed for this application"`。
 macOS 只认通过 LaunchServices 启动的 App。
 
@@ -144,7 +144,7 @@ build.sh                          编译 + 打包 .app
 install.sh                        安装到 ~/Applications
 uninstall.sh                      清理
 bin/notify                        命令包装
-Sources/ClaudeNotify/main.swift   全部源码，约 80 行
+Sources/ClaudeChime/main.swift   全部源码，约 80 行
 ```
 
 ## License

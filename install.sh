@@ -7,7 +7,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEST="$HOME/Applications"
-APP="$DEST/ClaudeNotify.app"
+APP="$DEST/ClaudeChime.app"
 BIN_DIR="${PREFIX:-$HOME/.local/bin}"
 NOTIFY_BIN="$BIN_DIR/notify"
 CLAUDE_DIR="$HOME/.claude"
@@ -33,9 +33,17 @@ done
 echo "==> installing app to $APP"
 mkdir -p "$DEST"
 rm -rf "$APP"
-cp -R "$ROOT/build/ClaudeNotify.app" "$APP"
-# 向 LaunchServices 注册，通知才会以 ClaudeNotify.app 的身份出现
+cp -R "$ROOT/build/ClaudeChime.app" "$APP"
+# 向 LaunchServices 注册，通知才会以 ClaudeChime.app 的身份出现
 "$LSREGISTER" -f "$APP" 2>/dev/null || true
+
+# 清理旧名字（claude-notify 时期）装过的 app
+LEGACY_APP="$DEST/ClaudeNotify.app"
+if [ -d "$LEGACY_APP" ]; then
+  "$LSREGISTER" -u "$LEGACY_APP" 2>/dev/null || true
+  rm -rf "$LEGACY_APP"
+  echo "==> removed legacy app $LEGACY_APP"
+fi
 
 # ---------------------------------------------------------------- command
 echo "==> installing command to $NOTIFY_BIN"

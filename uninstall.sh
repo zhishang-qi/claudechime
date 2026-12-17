@@ -2,13 +2,21 @@
 # 卸载: 删除 app、命令、hook 脚本，并把 Stop hook 从 settings.json 里摘掉
 set -euo pipefail
 
-APP="$HOME/Applications/ClaudeNotify.app"
+APP="$HOME/Applications/ClaudeChime.app"
 BIN_DIR="${PREFIX:-$HOME/.local/bin}"
 HOOK_SCRIPT="$HOME/.claude/notify-hook.sh"
 SETTINGS="$HOME/.claude/settings.json"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
+pkill -f "ClaudeChime.app/Contents/MacOS/ClaudeChime" 2>/dev/null || true
 pkill -f "ClaudeNotify.app/Contents/MacOS/ClaudeNotify" 2>/dev/null || true
+
+LEGACY_APP="$HOME/Applications/ClaudeNotify.app"
+if [ -d "$LEGACY_APP" ]; then
+  "$LSREGISTER" -u "$LEGACY_APP" 2>/dev/null || true
+  rm -rf "$LEGACY_APP"
+  echo "removed legacy $LEGACY_APP"
+fi
 
 if [ -d "$APP" ]; then
   "$LSREGISTER" -u "$APP" 2>/dev/null || true
@@ -17,7 +25,7 @@ if [ -d "$APP" ]; then
 fi
 
 for d in "$BIN_DIR" /usr/local/bin; do
-  if [ -f "$d/notify" ] && grep -q ClaudeNotify "$d/notify" 2>/dev/null; then
+  if [ -f "$d/notify" ] && grep -q ClaudeChime "$d/notify" 2>/dev/null; then
     rm -f "$d/notify"
     echo "removed $d/notify"
   fi

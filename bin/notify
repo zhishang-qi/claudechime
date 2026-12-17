@@ -4,10 +4,10 @@
 #
 # 必须通过 LaunchServices (open -a) 启动,否则 macOS 不给通知权限。
 
-APP="${CLAUDE_NOTIFY_APP:-$HOME/Applications/ClaudeNotify.app}"
+APP="${CLAUDE_CHIME_APP:-$HOME/Applications/ClaudeChime.app}"
 
 if [ ! -d "$APP" ]; then
-  echo "ClaudeNotify.app not found at $APP — run install.sh first" >&2
+  echo "ClaudeChime.app not found at $APP — run install.sh first" >&2
   exit 1
 fi
 
