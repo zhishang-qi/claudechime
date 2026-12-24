@@ -115,6 +115,49 @@ assistant 条目**。注意不能直接取最后一条 assistant —— 那一�
 
 `Stop` 在每次回复结束时触发。同理可以挂 `Notification`（需要你确认权限时提醒）。
 
+## 点击通知
+
+点击一条通知后，这条通知会从通知中心移除，并尽量跳回发起它的会话和窗口：
+
+- **VS Code 扩展**（以及装了 Claude Code 扩展的 Cursor / Windsurf 等）：
+  通过 `vscode://anthropic.claude-code/open?session=<session_id>&windowId=<N>`
+  在对应窗口打开对应会话。`windowId` 由 VS Code 的 URL 路由用来把链接投递给
+  指定窗口，所以多窗口时不会跳到别的窗口。
+  随后再发一个「打开已打开文件夹」的 AppleEvent（等同
+  `open -a "Visual Studio Code" <项目目录>`），让该窗口自身获得焦点并切到前台。
+  这条路径约 0.1–0.2 秒，不需要 Node CLI，也不需要辅助功能权限。
+- **VS Code 集成终端里的 CLI**：只激活 VS Code 窗口（CLI 会话没有扩展面板，
+  发会话链接可能会投到别的窗口）。
+- **Terminal.app / iTerm2**：按 `tty` 选中对应的标签页并激活窗口。首次使用会
+  弹一次「允许控制 Terminal / iTerm2」的自动化授权；拒绝授权时退化为只激活窗口。
+- **其他终端**：激活发起通知的应用窗口。
+
+### 元数据是怎么来的
+
+hook 在发通知时顺手采集，随通知的 `userInfo` 一起保存，点击时读取：
+
+| 字段 | 来源 |
+|---|---|
+| `session_id` / `cwd` | hook 输入 JSON |
+| `tty` | `ps -o tty= -p $$`（CLI 场景定位终端标签页） |
+| `entrypoint` | `CLAUDE_CODE_ENTRYPOINT`（`claude-vscode` 表示扩展会话） |
+| `bundle_id` / `term_program` | `__CFBundleIdentifier` / `TERM_PROGRAM` |
+| `window_id` | 从 hook 的祖先进程找到 VS Code 扩展宿主，用 `lsof` 读它打开的 `.../logs/<session>/window<N>/exthost/exthost.log`，这个 `N` 就是窗口号 |
+
+聚焦窗口前会读一下编辑器的
+`~/Library/Application Support/<App>/User/globalStorage/storage.json`，
+确认 `cwd` 确实是某个已打开窗口的文件夹，避免把没打开的目录当成新窗口打开。
+已知限制：如果同一个文件夹在两个窗口里同时打开、或者使用多根工作区
+（`.code-workspace`）/ 自定义 `--user-data-dir`，会话仍会在正确窗口通过 URL 打开，
+但聚焦窗口这一步可能被跳过或落到先匹配到的那个窗口。
+
+手动运行 `notify "标题" "副标题" "正文"` 时不带会话信息，点击只会移除该通知。
+
+`ClaudeChime.app` 平时作为一个没有 Dock 图标的后台进程常驻（`LSUIElement`），
+等点击事件；请求通过 `~/.claudechime/inbox/` 里的临时文件传给它，所以点击通知
+不会再多开一个实例、也不会再弹出空通知。重新安装时它会被停掉，下一次 `notify`
+会自动重新拉起；从 inbox 启动且没有请求时，它也会在几秒后自动退出。
+
 ## 为什么需要这么绕
 
 三个坑，按踩到的顺序：
@@ -129,6 +172,17 @@ macOS 只认通过 LaunchServices 启动的 App。
 
 **3. 注册一次就好。** `lsregister -f YourApp.app` 让系统认识这个 bundle，
 之后就能用 `open -a` 启动它，权限弹窗才会出现。安装脚本里做了这一步。
+
+**4. 点击通知会拉起 App。** 如果发完通知就退出，点击通知时系统会再启动一个
+不带参数的实例；旧版会拿默认参数再发一条空通知。现在 App 常驻后台并设置
+`UNUserNotificationCenterDelegate`，在 `didReceive` 里移除通知并执行跳转；
+没有请求的空启动也不会再发通知。
+
+**5. 多窗口跳转要两层配合。** `vscode://` 链接只负责把会话打开在带
+`windowId` 的那个窗口，VS Code 不会顺便把窗口切到前台；还需要给它一个
+「打开已打开文件夹」的请求，VS Code 才会对匹配的窗口调用 `focus()`。
+一开始用 `code <目录>` CLI 做这件事，但 Node CLI 启动要 1 秒多，后来改成
+直接发 AppleEvent，降到约 0.1–0.2 秒。
 
 ## 关于图标
 
@@ -147,10 +201,11 @@ Claude Code 扩展（`~/.vscode/extensions/anthropic.claude-code-*/resources/cla
 
 ```
 build.sh                          编译 + 打包 .app
-install.sh                        安装到 ~/Applications
+install.sh                        安装到 ~/Applications（会停掉旧实例、清空 inbox）
 uninstall.sh                      清理
-bin/notify                        命令包装
-Sources/ClaudeChime/main.swift   全部源码，约 80 行
+bin/notify                        命令包装：写请求到 inbox 并唤醒 App
+hooks/notify-hook.sh              Stop hook：提取回复摘要与会话元数据
+Sources/ClaudeChime/main.swift   全部源码：常驻发通知、点击路由与窗口聚焦
 ```
 
 ## License

@@ -2,14 +2,43 @@
 # 发送一条 macOS 通知
 # 用法: notify "标题" "副标题" "正文"
 #
-# 必须通过 LaunchServices (open -a) 启动,否则 macOS 不给通知权限。
+# 把请求写进 ~/.claudechime/inbox，再由常驻后台的 ClaudeChime.app 发通知。
+# 通知点击后，App 会根据这里收集到的会话信息跳回对应的 VS Code 会话或终端标签页。
 
 APP="${CLAUDE_CHIME_APP:-$HOME/Applications/ClaudeChime.app}"
+INBOX="$HOME/.claudechime/inbox"
 
 if [ ! -d "$APP" ]; then
   echo "ClaudeChime.app not found at $APP — run install.sh first" >&2
   exit 1
 fi
 
-# -n: 每次开新实例,避免复用旧进程导致参数丢失
-exec open -n -a "$APP" --args "${1:-Claude Code}" "${2:-}" "${3:-}"
+mkdir -p "$INBOX"
+
+b64() { printf '%s' "$1" | base64 | tr -d '\n'; }
+
+id="$(uuidgen)"
+tmp="$INBOX/.$id.tmp"
+{
+  echo "title=$(b64 "${1:-Claude Code}")"
+  echo "subtitle=$(b64 "${2:-}")"
+  echo "body=$(b64 "${3:-}")"
+  echo "session_id=$(b64 "${CLAUDE_CHIME_SESSION_ID:-}")"
+  echo "cwd=$(b64 "${CLAUDE_CHIME_CWD:-$PWD}")"
+  echo "tty=$(b64 "${CLAUDE_CHIME_TTY:-}")"
+  echo "entrypoint=$(b64 "${CLAUDE_CODE_ENTRYPOINT:-}")"
+  echo "bundle_id=$(b64 "${__CFBundleIdentifier:-}")"
+  echo "term_program=$(b64 "${TERM_PROGRAM:-}")"
+  echo "iterm_session_id=$(b64 "${ITERM_SESSION_ID:-}")"
+  echo "term_session_id=$(b64 "${TERM_SESSION_ID:-}")"
+  echo "vscode_pid=$(b64 "${VSCODE_PID:-}")"
+  echo "window_id=$(b64 "${CLAUDE_CHIME_WINDOW_ID:-}")"
+} > "$tmp"
+mv "$tmp" "$INBOX/$id.req"
+
+# 已经在后台常驻时，用 -g 通知它有新请求，不抢占前台焦点
+if pgrep -x ClaudeChime >/dev/null 2>&1; then
+  open -g -a "$APP"
+else
+  open -a "$APP"
+fi

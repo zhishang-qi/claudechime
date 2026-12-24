@@ -32,8 +32,12 @@ done
 
 echo "==> installing app to $APP"
 mkdir -p "$DEST"
+# 停掉常驻的旧实例，避免替换 bundle 后还在跑旧代码
+pkill -x ClaudeChime 2>/dev/null || true
 rm -rf "$APP"
 cp -R "$ROOT/build/ClaudeChime.app" "$APP"
+# 清掉上次遗留、未处理的请求
+rm -rf "$HOME/.claudechime/inbox"
 # 向 LaunchServices 注册，通知才会以 ClaudeChime.app 的身份出现
 "$LSREGISTER" -f "$APP" 2>/dev/null || true
 
